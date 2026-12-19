@@ -121,6 +121,8 @@ textarea{width:100%;height:170px;margin-top:8px;padding:10px;border:1px solid va
  </div>
 </div>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
 var D=[
 {n:"빨강1반",t:"박유미",s:["김현우","서하겸","노시훈"]},
@@ -134,6 +136,22 @@ var D=[
 ];
 var STAFF=["이종화","김명훈","유정일","강지선","김여진","노규훈"];
 var K="onepaper_v2",RK="onepaper_recs_v1";
+var firebaseConfig={
+ apiKey:"AIzaSyBBH_CKTTa45IFzdL_59402jnPFpkfx90k",
+ authDomain:"onepaper-59058.firebaseapp.com",
+ databaseURL:"https://onepaper-59058-default-rtdb.asia-southeast1.firebasedatabase.app",
+ projectId:"onepaper-59058",
+ storageBucket:"onepaper-59058.firebasestorage.app",
+ messagingSenderId:"982969975344",
+ appId:"1:982969975344:web:ffb16049bcf56c6cdf63f5"
+};
+var db=null;
+try{
+ if(window.firebase){
+  if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
+  db=firebase.database();
+ }
+}catch(e){}
 function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function fresh(){return {id:"",title:"",date:today(),mode:1,inc:{s:true,t:false,f:false},ck:{},final:false}}
 var S=fresh(),R={};
@@ -141,6 +159,32 @@ try{var raw=localStorage.getItem(K);if(raw){var o=JSON.parse(raw);if(o&&o.ck)S=o
 try{var r2=localStorage.getItem(RK);if(r2)R=JSON.parse(r2)||{};}catch(e){}
 function save(){try{localStorage.setItem(K,JSON.stringify(S));}catch(e){}}
 function saveR(){try{localStorage.setItem(RK,JSON.stringify(R));return true}catch(e){return false}}
+function syncCloudRecord(rec){
+ if(!db||!rec||!rec.id)return Promise.resolve(false);
+ return db.ref("onepaper/records/"+rec.id).set(rec).then(function(){return true}).catch(function(err){
+  msg("로컬 저장됨 · 실시간 동기화 실패: "+(err&&err.message?err.message:"연결 확인"));
+  return false;
+ });
+}
+function removeCloudRecord(id){
+ if(!db||!id)return;
+ db.ref("onepaper/records/"+id).remove().catch(function(){});
+}
+function watchCloudRecords(){
+ if(!db)return;
+ db.ref("onepaper/records").on("value",function(snap){
+  var val=snap.val();
+  R=val&&typeof val==="object"?val:{};
+  saveR();
+  if(S.id&&R[S.id]&&R[S.id].final!==undefined){
+   S.final=!!R[S.id].final;
+   render();
+  }
+  if($("recbox").style.display=="block")recs();
+ },function(err){
+  msg("실시간 구독 오류: "+(err&&err.message?err.message:"규칙/URL 확인"));
+ });
+}
 function $(i){return document.getElementById(i)}
 function Wd(s){if(s.mode==3){var c=(s.custom||"").trim()||"체크";return [c,"미"+c]}return s.mode==1?["참석","미참석"]:["제출","미제출"]}
 function groups(s){
@@ -233,12 +277,24 @@ function commit(fin){
  var c=JSON.parse(JSON.stringify(S));c.saved=new Date().toISOString();
  R[S.id]=c;
  var ok=saveR();
- msg(ok?(fin?"최종 저장했습니다 (잠김). 저장 목록에서 다시 볼 수 있습니다.":"임시저장했습니다. 계속 수정 후 다시 저장할 수 있습니다."):"저장에 실패했습니다. 브라우저 저장 공간을 확인하세요.");
+ syncCloudRecord(c).then(function(synced){
+  var base=fin?"최종 저장했습니다 (잠김).":"임시저장했습니다.";
+  msg(synced?base+" 실시간 DB에도 반영되었습니다.":(ok?base+" 로컬에만 저장되었습니다.":"저장에 실패했습니다. 브라우저 저장 공간을 확인하세요."));
+ });
  render();if($("recbox").style.display=="block")recs();
 }
 $("b_save").onclick=function(){if(S.final){msg("최종 저장 상태입니다. '수정 재개' 후 저장하세요.");return}commit(false)};
 $("b_final").onclick=function(){commit(true)};
-$("b_unlock").onclick=function(){S.final=false;if(S.id&&R[S.id]){R[S.id].final=false;saveR()}msg("수정할 수 있습니다. 끝나면 다시 저장하세요.");render()};
+$("b_unlock").onclick=function(){
+ S.final=false;
+ if(S.id&&R[S.id]){
+  R[S.id].final=false;
+  saveR();
+  syncCloudRecord(R[S.id]);
+ }
+ msg("수정할 수 있습니다. 끝나면 다시 저장하세요.");
+ render();
+};
 function fmt(iso){var d=new Date(iso);return isNaN(d)?"":(d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
 function recs(){
  var ids=Object.keys(R).sort(function(a,b){return (R[b].saved||"")>(R[a].saved||"")?1:-1});
@@ -253,7 +309,7 @@ $("b_recs").onclick=function(){var b=$("recbox");if(b.style.display=="block")b.s
 $("recbox").addEventListener("click",function(e){
  var o=e.target.closest("[data-o]"),d=e.target.closest("[data-d]");
  if(o){S=JSON.parse(JSON.stringify(R[o.getAttribute("data-o")]));delete S.saved;$("title").value=S.title;$("date").value=S.date;msg("기록을 열었습니다.");render();window.scrollTo(0,0);}
- if(d){var id=d.getAttribute("data-d");if(d.getAttribute("data-c")){delete R[id];saveR();if(S.id==id)S.id="";recs()}else{d.setAttribute("data-c",1);d.textContent="정말 삭제?";}}
+ if(d){var id=d.getAttribute("data-d");if(d.getAttribute("data-c")){delete R[id];saveR();removeCloudRecord(id);if(S.id==id)S.id="";recs()}else{d.setAttribute("data-c",1);d.textContent="정말 삭제?";}}
 });
 $("b_print").onclick=function(){var m=$("pmsg");m.style.display=m.style.display=="none"?"block":"none"};
 function summaryOld(){
@@ -298,6 +354,7 @@ $("b_copy").onclick=function(){
  $("cmsg").textContent=done?"복사되었습니다":"선택된 내용을 길게 눌러 복사하세요";
 };
 render();
+watchCloudRecords();
 </script>
 </body>
 </html>
