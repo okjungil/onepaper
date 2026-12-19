@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>영아부 원페이퍼 체크표</title>
+<meta name="claude:search" content="교회 영아부 명단을 기준으로 참석 여부나 제출 여부를 체크하는 원페이퍼 도구입니다. 제목을 직접 정하고 학생, 담임교사, 스텝 중 대상을 골라 반별로 탭하여 체크합니다. 인쇄용 한 장 출석부와 요약 복사 기능이 있습니다.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--tx:#1f2328;--mut:#6b7280;--bd:#e2e0d8;--ac:#2f6fed;--okbg:#e7f5ec;--ok:#1a7f45;--no:#b42318;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17181a;--card:#222428;--tx:#ececec;--mut:#9aa0a6;--bd:#34373c;--ac:#6c9bff;--okbg:#17352358;--ok:#5fd08a;--no:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17181a;--card:#222428;--tx:#ececec;--mut:#9aa0a6;--bd:#34373c;--ac:#6c9bff;--okbg:#17352358;--ok:#5fd08a;--no:#ff8a80;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;font-size:15px}
+.wrap{max-width:760px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
+input[type=text],input[type=date]{width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+#title{font-size:20px;font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.lbl{color:var(--mut);font-size:13px;margin-right:2px}
+.seg button,.chip,.btn{border:1px solid var(--bd);background:var(--bg);color:var(--tx);padding:7px 12px;border-radius:999px;font:inherit;font-size:14px;cursor:pointer}
+.on{background:var(--ac)!important;color:#fff!important;border-color:var(--ac)!important}
+.btn.p{background:var(--ac);color:#fff;border-color:var(--ac)}
+.stat{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+.stat b{font-size:26px}
+.bar{height:8px;background:var(--bd);border-radius:6px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--ok);width:0}
+.gh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.gh h3{margin:0;font-size:16px}
+.gh small{color:var(--mut);margin-left:6px;font-weight:400}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
+.p{cursor:pointer}
+.person{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--bd);border-radius:8px;cursor:pointer;user-select:none;background:var(--bg)}
+.person .bx{width:20px;height:20px;border:2px solid var(--mut);border-radius:5px;flex:none;display:flex;align-items:center;justify-content:center;font-size:14px;line-height:1}
+.person.ck{background:var(--okbg);border-color:var(--ok)}
+.person.ck .bx{background:var(--ok);border-color:var(--ok);color:#fff}
+.tag{font-size:11px;color:var(--mut);margin-left:auto}
+.small{font-size:12px;padding:4px 10px}
+textarea{width:100%;height:170px;margin-top:8px;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit;font-size:13px}
+.person.pd{background:#fff4d6;border-color:#d99a00}
+.person.pd .bx{background:#d99a00;border-color:#d99a00;color:#fff}
+.rec{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--bd)}
+.rec small{color:var(--mut);display:block}
+.fin{color:var(--ok);font-weight:700}
+.warn{background:var(--okbg);border:1px solid var(--ok);border-radius:8px;padding:8px;margin-bottom:12px;font-size:14px}
+.person.ab{background:#fde8e6;border-color:#d92d20}
+.person.ab .bx{background:#d92d20;border-color:#d92d20;color:#fff}
+@media screen{
+.card.cu{border-style:dashed;opacity:.8}
+.card.cu h3 small{color:var(--no);font-weight:700}
+.gh h3[data-u]{text-decoration:underline dotted;text-underline-offset:4px}
+.grid{grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:4px}
+.grid.wide{grid-template-columns:repeat(auto-fill,minmax(124px,1fr))}
+.person{gap:5px;padding:6px 7px;min-width:0;font-size:14px}
+.person .bx{width:16px;height:16px;font-size:12px}
+.tag{font-size:10px;white-space:nowrap}
+#list .card{padding:8px 10px;margin-bottom:8px}
+.gh{margin-bottom:5px}
+}
+.pt{display:none}
+@media print{
+ body{background:#fff;color:#000;font-size:11px}
+ .noprint{display:none!important}.pt{display:block}
+ .wrap{padding:0;max-width:none}
+ .card{border:0;padding:0;margin-bottom:6px;break-inside:avoid}
+ .grid{grid-template-columns:repeat(5,1fr);gap:2px 8px}
+ .person{padding:2px 4px;border:0;border-bottom:1px solid #ccc;border-radius:0;background:#fff!important}
+ .person .bx{width:12px;height:12px;border-color:#000;font-size:10px}
+ .person.ck .bx{background:#000;border-color:#000}
+ .person.pd,.person.ab{background:#fff!important}
+ .gh{margin-bottom:2px}.gh h3{font-size:12px}
+ .pt h1{font-size:18px;margin:0 0 2px}.pt p{margin:0 0 8px;color:#444}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="card noprint">
+  <input type="text" id="title" placeholder="제목 입력 (예: 성찬절 참석 여부)">
+  <div class="row">
+   <span class="lbl">날짜</span><input type="date" id="date" style="width:auto">
+   <span class="seg"><button id="m1">참석</button><button id="m2">제출</button><button id="m3">직접</button></span><input type="text" id="cust" placeholder="직접 입력 (예: 신청, 수령)" style="width:170px">
+  </div>
+  <div class="row">
+   <span class="lbl">대상</span>
+   <button class="chip" id="i_s">학생</button>
+   <button class="chip" id="i_t">담임교사</button>
+   <button class="chip" id="i_f">스텝</button>
+  </div>
+ </div>
+
+  <div id="fbn" class="warn noprint" style="display:none">최종 저장된 기록입니다 (수정 잠김). <button class="chip small" id="b_unlock">수정 재개</button></div>
+ <div class="pt"><h1 id="pt_title"></h1><p id="pt_sub"></p></div>
+
+ <div class="card">
+  <div class="stat"><span><b id="n_ok">0</b> / <span id="n_all">0</span>명 <span id="w_ok">참석</span></span><span style="color:#d99a00">미정 <b id="n_pd" style="font-size:18px">0</b>명</span><span style="color:var(--no)"><span id="w_no">미참석</span> <b id="n_no" style="font-size:18px">0</b>명</span><span style="color:var(--mut)">미확인 <b id="n_un" style="font-size:18px">0</b>명</span></div>
+  <div class="bar"><i id="bar"></i></div>
+ </div>
+
+ <div class="lbl noprint" style="margin:0 0 6px 2px">반 이름(점선 밑줄)을 누르면 "반 전체 미확인"으로 표시되고, 다시 누르면 해제됩니다.</div>
+ <div id="list"></div>
+
+ <div class="card noprint">
+  <div class="row" style="margin-top:0">
+   <button class="btn p" id="b_save">임시저장</button>
+   <button class="btn p" id="b_final">최종저장</button>
+   <button class="btn" id="b_recs">저장 목록</button>
+   <button class="btn" id="b_new">새로 시작</button>
+  </div>
+  <div class="row">
+   <button class="btn" id="b_sum">요약 보기·복사</button>
+   <button class="btn" id="b_print">인쇄 안내</button>
+   <button class="btn" id="b_reset">체크 초기화</button>
+  </div>
+  <div id="smsg" class="lbl" style="margin-top:8px"></div>
+  <div id="recbox" style="display:none;margin-top:8px"></div>
+  <div id="sumbox" style="display:none">
+   <label class="lbl" style="display:block;margin-top:8px"><input type="checkbox" id="onlyok"> 참석자만 표시 (간단)</label><div id="sumtx" style="margin-top:8px;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);white-space:pre-wrap;font-size:14px;line-height:1.55;user-select:text;-webkit-user-select:text"></div>
+   <div class="row"><button class="btn" id="b_copy">복사</button><span id="cmsg" class="lbl"></span></div>
+  </div>
+  <div id="pmsg" class="lbl" style="display:none;margin-top:8px">인쇄·PDF 저장은 이 페이지의 Export → PDF를 사용하세요. 인쇄용 한 장 서식이 적용됩니다.</div>
+ </div>
+</div>
+
+<script>
+var D=[
+{n:"빨강1반",t:"박유미",s:["김현우","서하겸","노시훈"]},
+{n:"빨강2반",t:"박현정",s:["오서인","전안나","윤지윤","전이솔","이이든"]},
+{n:"주황반",t:"장미화",s:["박유주","홍유안","윤지아","김예안"]},
+{n:"노랑반",t:"신혜연",s:["이유정","박하온","정유건","김시우","윤찬","황준우","김이현","한도진"]},
+{n:"초록반",t:"박복이",s:["노지아","이도윤","홍유주","이준","하준호","하지호","김하진"]},
+{n:"파랑1반",t:"신영하",s:["박지은","김예음","김예담","오예온","김수현"]},
+{n:"파랑2반",t:"김정임",s:["서하빈","오유진","심유하"]},
+{n:"보라반",t:"조혜숙",s:["신온리","정유나","최승아","오하임","정은우","오서준","이겸","전지한","박시온","유지아","한도경","박은빈"]}
+];
+var STAFF=["이종화","김명훈","유정일","강지선","김여진","노규훈"];
+var K="onepaper_v2",RK="onepaper_recs_v1";
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function fresh(){return {id:"",title:"",date:today(),mode:1,inc:{s:true,t:false,f:false},ck:{},final:false}}
+var S=fresh(),R={};
+try{var raw=localStorage.getItem(K);if(raw){var o=JSON.parse(raw);if(o&&o.ck)S=o;}}catch(e){}
+try{var r2=localStorage.getItem(RK);if(r2)R=JSON.parse(r2)||{};}catch(e){}
+function save(){try{localStorage.setItem(K,JSON.stringify(S));}catch(e){}}
+function saveR(){try{localStorage.setItem(RK,JSON.stringify(R));return true}catch(e){return false}}
+function $(i){return document.getElementById(i)}
+function Wd(s){if(s.mode==3){var c=(s.custom||"").trim()||"체크";return [c,"미"+c]}return s.mode==1?["참석","미참석"]:["제출","미제출"]}
+function groups(s){
+ var g=[];
+ if(s.inc.s){
+  D.forEach(function(c){
+   var m=[];
+   if(s.inc.t)m.push({k:"T:"+c.t,n:c.t,tag:"담임"});
+   c.s.forEach(function(x){m.push({k:"S:"+x,n:x,tag:""})});
+   g.push({n:c.n,t:c.t,m:m});
+  });
+  if(s.inc.f)g.push({n:"스텝",m:STAFF.map(function(x){return{k:"F:"+x,n:x,tag:""}})});
+ }else{
+  var m=[];
+  if(s.inc.t)D.forEach(function(c){m.push({k:"T:"+c.t,n:c.t,tag:c.n})});
+  if(s.inc.f)STAFF.forEach(function(x){m.push({k:"F:"+x,n:x,tag:"스텝"})});
+  if(m.length)g.push({n:"교사·스텝",m:m});
+ }
+ return g;
+}
+function cnt(s){
+ var a=0,ok=0,pd=0,no=0,un=0;
+ groups(s).forEach(function(gr){var cu=s.cu&&s.cu[gr.n];gr.m.forEach(function(p){a++;if(cu){un++;return}var v=s.ck[p.k];if(v==1)ok++;else if(v==2)pd++;else no++;})});
+ return {all:a,ok:ok,pd:pd,no:no,un:un};
+}
+function render(){
+ var w=Wd(S),g=groups(S),h="";
+ g.forEach(function(gr,gi){
+  var cu=S.cu&&S.cu[gr.n],c=0,p2=0,p3=0;gr.m.forEach(function(p){var v=S.ck[p.k];if(cu)return;if(v==1)c++;else if(v==2)p2++;else p3++;});
+  h+='<div class="card'+(cu?' cu':'')+'"><div class="gh"><h3 data-u="'+gi+'" style="cursor:pointer">'+gr.n+(gr.t?' <span style="font-weight:400;font-size:14px">('+gr.t+')</span>':'')+'<small>'+(cu?'반 전체 미확인':w[0]+' '+c+'/'+gr.m.length+(p2?' · 미정 '+p2:'')+(p3?' · '+w[1]+' '+p3:''))+'</small></h3><span class="noprint"><button class="chip small" data-g="'+gi+'">전체</button></span></div>'+''+'<div class="grid'+(gr.n=="교사·스텝"?' wide':'')+'"'+(cu?' style="display:none"':'')+'>';
+  gr.m.forEach(function(p){
+   var v=S.ck[p.k];
+   h+='<div class="person'+(v==1?' ck':v==2?' pd':'')+'" data-k="'+p.k+'"><span class="bx">'+(v==1?'✓':v==2?'?':'')+'</span><span>'+p.n+'</span>'+(p.tag?'<span class="tag">'+p.tag+'</span>':'')+'</div>';
+  });
+  h+='</div></div>';
+ });
+ if(!g.length)h='<div class="card">대상을 하나 이상 선택하세요.</div>';
+ $("list").innerHTML=h;
+ var n=cnt(S);
+ $("n_ok").textContent=n.ok;$("n_all").textContent=n.all;$("n_pd").textContent=n.pd;$("n_no").textContent=n.no;$("n_un").textContent=n.un;
+ $("w_ok").textContent=w[0];$("w_no").textContent=w[1];
+ $("bar").style.width=(n.all?n.ok/n.all*100:0)+"%";
+ $("m1").className=S.mode==1?"on":"";$("m2").className=S.mode==2?"on":"";$("m3").className=S.mode==3?"on":"";
+ if($("cust").value!==(S.custom||""))$("cust").value=S.custom||"";
+ $("cust").disabled=S.final;
+ $("i_s").className="chip"+(S.inc.s?" on":"");$("i_t").className="chip"+(S.inc.t?" on":"");$("i_f").className="chip"+(S.inc.f?" on":"");
+ $("fbn").style.display=S.final?"block":"none";
+ $("title").disabled=S.final;$("date").disabled=S.final;
+ var t=S.title||"제목 없음";
+ $("pt_title").textContent=t;$("pt_sub").textContent=S.date+" · "+w[0]+" "+n.ok+"/"+n.all+"명"+(n.pd?" · 미정 "+n.pd+"명":"");
+ document.title=t;
+ save();
+}
+function msg(t){$("smsg").textContent=t}
+$("list").addEventListener("click",function(e){
+ if(S.final){msg("최종 저장된 기록입니다. 수정하려면 '수정 재개'를 누르세요.");return;}
+ var p=e.target.closest(".person");
+ if(p){var k=p.getAttribute("data-k"),v=S.ck[k]||0;if(v==0)S.ck[k]=1;else if(v==1)S.ck[k]=2;else delete S.ck[k];render();return;}
+ var uq=e.target.closest("[data-u]");
+ if(uq){var gu=groups(S)[+uq.getAttribute("data-u")];S.cu=S.cu||{};if(S.cu[gu.n])delete S.cu[gu.n];else S.cu[gu.n]=1;render();return;}
+ var q=e.target.closest("[data-p]");
+ if(q){var gp=groups(S)[+q.getAttribute("data-p")];if(S.cu)delete S.cu[gp.n];
+  var allP=gp.m.every(function(x){return S.ck[x.k]==2});
+  gp.m.forEach(function(x){if(allP)delete S.ck[x.k];else S.ck[x.k]=2});render();return;}
+ var b=e.target.closest("[data-g]");
+ if(b){var gr=groups(S)[+b.getAttribute("data-g")];if(S.cu)delete S.cu[gr.n];
+  var allOn=gr.m.every(function(x){return S.ck[x.k]==1});
+  gr.m.forEach(function(x){if(allOn)delete S.ck[x.k];else S.ck[x.k]=1});render();}
+});
+$("title").value=S.title;$("date").value=S.date;
+$("title").oninput=function(){S.title=this.value;render()};
+$("date").onchange=function(){S.date=this.value;render()};
+function lk(){if(S.final){msg("최종 저장된 기록입니다. '수정 재개' 후 변경하세요.");return true}return false}
+$("m1").onclick=function(){if(lk())return;S.mode=1;render()};
+$("m2").onclick=function(){if(lk())return;S.mode=2;render()};
+$("m3").onclick=function(){if(lk())return;S.mode=3;render();$("cust").focus()};
+$("cust").oninput=function(){if(lk()){this.value=S.custom||"";return}S.custom=this.value;S.mode=3;render()};
+["s","t","f"].forEach(function(x){$("i_"+x).onclick=function(){
+ if(lk())return;
+ S.inc[x]=!S.inc[x];
+ if(x=="s"&&!S.inc.s&&!S.inc.t&&!S.inc.f){S.inc.t=true;S.inc.f=true}
+ render()}});
+function two(id,label,fn){var b=$(id);b.onclick=function(){if(b.getAttribute("data-c")){b.removeAttribute("data-c");b.textContent=label;fn()}else{b.setAttribute("data-c",1);b.textContent="한 번 더 누르면 실행";setTimeout(function(){b.removeAttribute("data-c");b.textContent=label},3000)}}}
+two("b_reset","체크 초기화",function(){if(lk())return;S.ck={};render()});
+two("b_new","새로 시작",function(){S=fresh();$("title").value="";$("date").value=S.date;msg("새 표를 시작했습니다. 이전 내용은 저장했다면 '저장 목록'에 있습니다.");render()});
+function commit(fin){
+ if(!S.title){msg("제목을 먼저 입력하세요.");return}
+ if(!S.id)S.id="r"+Date.now();
+ S.final=fin;
+ var c=JSON.parse(JSON.stringify(S));c.saved=new Date().toISOString();
+ R[S.id]=c;
+ var ok=saveR();
+ msg(ok?(fin?"최종 저장했습니다 (잠김). 저장 목록에서 다시 볼 수 있습니다.":"임시저장했습니다. 계속 수정 후 다시 저장할 수 있습니다."):"저장에 실패했습니다. 브라우저 저장 공간을 확인하세요.");
+ render();if($("recbox").style.display=="block")recs();
+}
+$("b_save").onclick=function(){if(S.final){msg("최종 저장 상태입니다. '수정 재개' 후 저장하세요.");return}commit(false)};
+$("b_final").onclick=function(){commit(true)};
+$("b_unlock").onclick=function(){S.final=false;if(S.id&&R[S.id]){R[S.id].final=false;saveR()}msg("수정할 수 있습니다. 끝나면 다시 저장하세요.");render()};
+function fmt(iso){var d=new Date(iso);return isNaN(d)?"":(d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
+function recs(){
+ var ids=Object.keys(R).sort(function(a,b){return (R[b].saved||"")>(R[a].saved||"")?1:-1});
+ var h='<b>저장 목록</b>'+(ids.length?'':'<div class="lbl" style="margin-top:6px">저장된 기록이 없습니다.</div>');
+ ids.forEach(function(id){
+  var r=R[id],n=cnt(r),w=Wd(r);
+  h+='<div class="rec"><div>'+r.title+(r.final?' <span class="fin">· 최종</span>':' · 작업중')+'<small>'+r.date+' · '+w[0]+' '+n.ok+'/'+n.all+(n.pd?' · 미정 '+n.pd:'')+' · 저장 '+fmt(r.saved)+'</small></div><div><button class="chip small" data-o="'+id+'">열기</button> <button class="chip small" data-d="'+id+'">삭제</button></div></div>';
+ });
+ $("recbox").innerHTML=h;$("recbox").style.display="block";
+}
+$("b_recs").onclick=function(){var b=$("recbox");if(b.style.display=="block")b.style.display="none";else recs()};
+$("recbox").addEventListener("click",function(e){
+ var o=e.target.closest("[data-o]"),d=e.target.closest("[data-d]");
+ if(o){S=JSON.parse(JSON.stringify(R[o.getAttribute("data-o")]));delete S.saved;$("title").value=S.title;$("date").value=S.date;msg("기록을 열었습니다.");render();window.scrollTo(0,0);}
+ if(d){var id=d.getAttribute("data-d");if(d.getAttribute("data-c")){delete R[id];saveR();if(S.id==id)S.id="";recs()}else{d.setAttribute("data-c",1);d.textContent="정말 삭제?";}}
+});
+$("b_print").onclick=function(){var m=$("pmsg");m.style.display=m.style.display=="none"?"block":"none"};
+function summaryOld(){
+ var w=Wd(S),g=groups(S),L=[],n=cnt(S);
+ g.forEach(function(gr){
+  var cu=S.cu&&S.cu[gr.n],a=[],q=[],z=[];
+  gr.m.forEach(function(p){var v=S.ck[p.k];(v==1?a:v==2?q:z).push(p.n)});
+  if(cu){L.push("○ "+gr.n+(gr.t?" ("+gr.t+")":"")+" : 반 전체 미확인 ("+gr.m.length+"명)");return;}L.push("○ "+gr.n+(gr.t?" ("+gr.t+")":"")+" : "+w[0]+" "+a.length+"/"+gr.m.length+"명");
+  if(a.length)L.push("  - "+w[0]+" "+a.length+"명: "+a.join(", "));
+  if(q.length)L.push("  - 미정 "+q.length+"명: "+q.join(", "));
+  if(z.length)L.push("  - "+w[1]+" "+z.length+"명: "+z.join(", "));
+ });
+ return (S.title||"제목 없음")+" ("+S.date+")\n"+w[0]+" "+n.ok+"/"+n.all+"명"+"\n"+[n.pd?"미정 "+n.pd:"",n.no?w[1]+" "+n.no:"",n.un?"미확인 "+n.un:""].filter(Boolean).join(" / ")+"\n"+L.join("\n");
+}
+function esc(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function summaryHtml(){
+ var w=Wd(S),g=groups(S),n=cnt(S),only=$("onlyok").checked,L=[];
+ var head='<div style="font-weight:700;font-size:1.15em">'+esc("<"+(S.title||"제목 없음")+" ("+S.date+")>")+'</div>';
+ {
+  var ex=[n.pd?"미정 "+n.pd:"",n.no?w[1]+" "+n.no:""].filter(Boolean).join(" / ");
+  L.push(esc(w[0]+" "+n.ok+"/"+n.all+"명"+(ex?" ("+ex+")":"")));
+ }
+ g.forEach(function(gr){
+  var cu=S.cu&&S.cu[gr.n],a=[],q=[],z=[];
+  gr.m.forEach(function(p){var v=S.ck[p.k];(v==1?a:v==2?q:z).push(p.n)});
+  var nm=gr.n+(gr.t?" ("+gr.t+")":"");
+  if(only){if(!cu&&a.length)L.push(esc("○ "+nm+" : "+a.join(", ")));return;}
+  if(cu){L.push(esc("○ "+nm+" : 반 전체 미확인 ("+gr.m.length+"명)"));return;}
+  L.push(esc("○ "+nm+" : "+w[0]+" "+a.length+"/"+gr.m.length+"명"));
+  if(a.length)L.push(esc("  - "+w[0]+" "+a.length+"명: "+a.join(", ")));
+  if(q.length)L.push(esc("  - 미정 "+q.length+"명: "+q.join(", ")));
+  if(z.length)L.push(esc("  - "+w[1]+" "+z.length+"명: "+z.join(", ")));
+ });
+ return head+L.join("\n");
+}
+function showSum(){$("sumtx").innerHTML=summaryHtml();$("sumbox").style.display="block"}
+$("b_sum").onclick=function(){showSum();$("cmsg").textContent=""};
+$("onlyok").onchange=showSum;
+$("b_copy").onclick=function(){
+ var t=$("sumtx");var done=false;try{var rg=document.createRange();rg.selectNodeContents(t);var sl=window.getSelection();sl.removeAllRanges();sl.addRange(rg)}catch(e){}
+ try{done=document.execCommand("copy")}catch(e){}
+ $("cmsg").textContent=done?"복사되었습니다":"선택된 내용을 길게 눌러 복사하세요";
+};
+render();
+</script>
+</body>
+</html>
