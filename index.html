@@ -151,6 +151,13 @@ input[type=text],input[type=date],input[type=password]{width:100%;height:36px;pa
   </div>
   <div class="btn-subbar">
    <button type="button" class="btn sub" id="b_new_bot">새로 시작</button>
+   <button type="button" class="btn sub" id="b_roster">명단 편집</button>
+  </div>
+  <div id="rosbox" style="display:none;margin-top:10px">
+   <div class="lbl">카톡 명단을 그대로 붙여넣어도 됩니다. 반은 "○○반 (담임)", 이름은 "출석: 이름, 이름" 형식이에요.</div>
+   <textarea id="rostx" rows="16" style="width:100%;margin-top:6px;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit;font-size:16px"></textarea>
+   <div id="rosinfo" class="lbl"></div>
+   <div class="row"><button type="button" class="btn p" id="b_rsave">명단 적용</button><button type="button" class="btn sub" id="b_rdef">기본 명단 불러오기</button></div>
   </div>
   <div id="smsg" class="lbl" style="margin-top:10px"></div>
   <div id="recbox" style="display:none;margin-top:10px"></div>
@@ -169,17 +176,61 @@ var AUTH_PIN="0401";
 var AUTH_KEY="onepaper_auth_ok";
 var IDLE_MS=10*60*1000;
 var idleTimer=null;
-var D=[
-{n:"빨강1반",t:"박유미",s:["김현우","서하겸","노시훈"]},
-{n:"빨강2반",t:"박현정",s:["오서인","전안나","윤지윤","전이솔","이이든"]},
-{n:"주황반",t:"장미화",s:["박유주","홍유안","윤지아","김예안"]},
-{n:"노랑반",t:"신혜연",s:["이유정","박하온","정유건","김시우","윤찬","황준우","김이현","한도진"]},
-{n:"초록반",t:"박복이",s:["노지아","이도윤","홍유주","이준","하준호","하지호","김하진"]},
-{n:"파랑1반",t:"신영하",s:["박지은","김예음","김예담","오예온","김수현"]},
-{n:"파랑2반",t:"김정임",s:["서하빈","오유진","심유하"]},
-{n:"보라반",t:"조혜숙",s:["신온리","정유나","최승아","오하임","정은우","오서준","이겸","전지한","박시온","유지아","한도경","박은빈"]}
-];
-var STAFF=["이종화","김명훈","유정일","강지선","김여진","노규훈"];
+/* ===== 명단: 아래 글자만 고치면 됩니다 (반 이름 (담임) / 출석: 이름, 이름) ===== */
+var DEFAULT_ROSTER=`
+빨강반 (라혜정)
+출석: 없음
+주황반 (박유미)
+출석: 김현우, 서하겸, 노시훈, 오서인, 전안나, 윤지윤, 이이든, 전이솔
+노랑반 (김정임)
+출석: 박유주, 홍유안, 윤지아, 김예안
+초록반 (장미화)
+출석: 이유정, 박하온, 정유건, 김시우, 윤찬, 조대혁, 한도진
+파랑반 (신혜연)
+출석: 이도윤, 홍유주, 이준, 하준호, 하지호, 노지아
+보라1반 (조혜숙)
+출석: 박지은, 김예음, 김예담, 오예온, 황준우, 정시원
+보라2반 (박현정)
+출석: 서하빈, 오유진, 심유하, 유하린, 김민재
+스텝
+출석: 이종화, 김명훈, 유정일, 강지선, 김여진, 김가은, 박효준, 전예종
+`.trim();
+/* 이전에 저장한 기록을 열 때 쓰는 옛 명단 (수정하지 마세요) */
+var OLD_ROSTER=`빨강1반 (박유미)
+출석: 김현우, 서하겸, 노시훈
+빨강2반 (박현정)
+출석: 오서인, 전안나, 윤지윤, 전이솔, 이이든
+주황반 (장미화)
+출석: 박유주, 홍유안, 윤지아, 김예안
+노랑반 (신혜연)
+출석: 이유정, 박하온, 정유건, 김시우, 윤찬, 황준우, 김이현, 한도진
+초록반 (박복이)
+출석: 노지아, 이도윤, 홍유주, 이준, 하준호, 하지호, 김하진
+파랑1반 (신영하)
+출석: 박지은, 김예음, 김예담, 오예온, 김수현
+파랑2반 (김정임)
+출석: 서하빈, 오유진, 심유하
+보라반 (조혜숙)
+출석: 신온리, 정유나, 최승아, 오하임, 정은우, 오서준, 이겸, 전지한, 박시온, 유지아, 한도경, 박은빈
+스텝
+출석: 이종화, 김명훈, 유정일, 강지선, 김여진, 노규훈`;
+var RSK="onepaper_roster_v1",ROSTER=DEFAULT_ROSTER;
+try{ROSTER=localStorage.getItem(RSK)||DEFAULT_ROSTER}catch(e){}
+function parseRoster(text){
+ var D=[],F=[],cur=null;
+ function clean(x){return x.replace(/[<>&"'.#$\[\]\/]/g,"").trim()}
+ text.split("\n").forEach(function(line){
+  var l=line.replace(/^[^가-힣A-Za-z0-9]+/,"").trim(),m;
+  if(m=l.match(/^(?:(?:출석|결석|미정|참석|미참석|명단)\s*(?:\d+명)?\s*)[:：](.*)$/)){
+   if(cur)m[1].split(/[,，、]/).forEach(function(x){x=clean(x);if(x&&x!="없음")cur.push(x)});
+  }else if(/^스텝\s*([(（].*)?$/.test(l))cur=F;
+  else if(m=l.match(/^([^:：()（）]*반)\s*(?:[(（]([^)）]*)[)）])?$/)){
+   var c={n:clean(m[1]),t:clean(m[2]||""),s:[]};D.push(c);cur=c.s;
+  }
+ });
+ return {D:D,F:F};
+}
+function rosterText(s){return s.rt||(s.id?OLD_ROSTER:ROSTER)}
 var K="onepaper_v2",RK="onepaper_recs_v1";
 var firebaseConfig={
  apiKey:"AIzaSyBBH_CKTTa45IFzdL_59402jnPFpkfx90k",
@@ -211,7 +262,7 @@ function clearLocalCache(){
 }
 function stopWatchCloud(){
  if(db&&watching){
-  try{db.ref("onepaper/records").off();}catch(e){}
+  try{db.ref("onepaper/records").off();db.ref("onepaper/roster").off();}catch(e){}
   watching=false;
  }
 }
@@ -241,6 +292,10 @@ function removeCloudRecord(id){
 function watchCloudRecords(){
  if(!db||watching)return;
  watching=true;
+ db.ref("onepaper/roster").on("value",function(snap){
+  var v=snap.val();
+  if(typeof v==="string"&&v){ROSTER=v;try{localStorage.setItem(RSK,v)}catch(e){}render();}
+ },function(){});
  db.ref("onepaper/records").on("value",function(snap){
   var val=snap.val();
   R=val&&typeof val==="object"?val:{};
@@ -273,6 +328,7 @@ function lockApp(reason){
  $("date").value=S.date;
  $("recbox").style.display="none";
  $("recbox").innerHTML="";
+ $("rosbox").style.display="none";
  $("sumbox").style.display="none";
  $("sumtx").innerHTML="";
  $("smsg").textContent="";
@@ -298,18 +354,18 @@ $("authForm").addEventListener("submit",function(e){
 $("b_logout").onclick=function(){lockApp();};
 function Wd(s){if(s.mode==3){var c=(s.custom||"").trim()||"체크";return [c,"미"+c]}return s.mode==1?["참석","미참석"]:["제출","미제출"]}
 function groups(s){
- var g=[];
+ var g=[],P=parseRoster(rosterText(s)),D=P.D,STAFF=P.F;
  if(s.inc.s){
   D.forEach(function(c){
    var m=[];
-   if(s.inc.t)m.push({k:"T:"+c.t,n:c.t,tag:"담임"});
+   if(s.inc.t&&c.t)m.push({k:"T:"+c.t,n:c.t,tag:"담임"});
    c.s.forEach(function(x){m.push({k:"S:"+x,n:x,tag:""})});
    g.push({n:c.n,t:c.t,m:m});
   });
   if(s.inc.f)g.push({n:"스텝",m:STAFF.map(function(x){return{k:"F:"+x,n:x,tag:""}})});
  }else{
   var m=[];
-  if(s.inc.t)D.forEach(function(c){m.push({k:"T:"+c.t,n:c.t,tag:c.n})});
+  if(s.inc.t)D.forEach(function(c){if(c.t)m.push({k:"T:"+c.t,n:c.t,tag:c.n})});
   if(s.inc.f)STAFF.forEach(function(x){m.push({k:"F:"+x,n:x,tag:"스텝"})});
   if(m.length)g.push({n:"교사·스텝",m:m});
  }
@@ -379,6 +435,7 @@ two("b_new","새로 시작",startNew);
 two("b_new_bot","새로 시작",startNew);
 function commit(fin){
  if(!S.title){msg("제목을 먼저 입력하세요.");return}
+ S.rt=rosterText(S);
  if(!S.id)S.id="r"+Date.now();
  S.final=fin;
  var c=JSON.parse(JSON.stringify(S));c.saved=new Date().toISOString();
@@ -415,7 +472,7 @@ function recs(){
 $("b_recs").onclick=function(){var b=$("recbox");if(b.style.display=="block")b.style.display="none";else recs()};
 $("recbox").addEventListener("click",function(e){
  var o=e.target.closest("[data-o]"),d=e.target.closest("[data-d]");
- if(o){S=JSON.parse(JSON.stringify(R[o.getAttribute("data-o")]));delete S.saved;$("title").value=S.title;$("date").value=S.date;msg("기록을 열었습니다.");render();window.scrollTo(0,0);}
+ if(o){S=JSON.parse(JSON.stringify(R[o.getAttribute("data-o")]));delete S.saved;S.ck=S.ck||{};$("title").value=S.title;$("date").value=S.date;msg("기록을 열었습니다.");render();window.scrollTo(0,0);}
  if(d){var id=d.getAttribute("data-d");if(d.getAttribute("data-c")){delete R[id];saveR();removeCloudRecord(id);if(S.id==id)S.id="";recs()}else{d.setAttribute("data-c",1);d.textContent="정말 삭제?";}}
 });
 function esc(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
@@ -446,6 +503,26 @@ $("b_copy").onclick=function(){
  var t=$("sumtx");var done=false;try{var rg=document.createRange();rg.selectNodeContents(t);var sl=window.getSelection();sl.removeAllRanges();sl.addRange(rg)}catch(e){}
  try{done=document.execCommand("copy")}catch(e){}
  $("cmsg").textContent=done?"복사되었습니다":"선택된 내용을 길게 눌러 복사하세요";
+};
+function rcheck(){
+ var P=parseRoster($("rostx").value),n=0,t=0,seen={},dup=[];
+ function add(k,x){if(seen[k+x])dup.push(x);seen[k+x]=1}
+ P.D.forEach(function(c){n+=c.s.length;if(c.t){t++;add("T",c.t)}c.s.forEach(function(x){add("S",x)})});
+ P.F.forEach(function(x){add("F",x)});
+ $("rosinfo").textContent="인식 결과: 반 "+P.D.length+"개 · 학생 "+n+"명 · 담임 "+t+"명 · 스텝 "+P.F.length+"명"+(dup.length?" · 중복 이름: "+dup.join(", ")+" (예: 김민재A처럼 구분해 주세요)":"");
+ return P.D.length>0&&!dup.length;
+}
+$("b_roster").onclick=function(){var b=$("rosbox");if(b.style.display=="block"){b.style.display="none";return}$("rostx").value=ROSTER;rcheck();b.style.display="block"};
+$("rostx").oninput=rcheck;
+$("b_rdef").onclick=function(){$("rostx").value=DEFAULT_ROSTER;rcheck()};
+$("b_rsave").onclick=function(){
+ if(!rcheck()){msg("명단 형식이나 중복 이름을 확인해 주세요.");return}
+ ROSTER=$("rostx").value.trim();
+ try{localStorage.setItem(RSK,ROSTER)}catch(e){}
+ $("rosbox").style.display="none";render();
+ var p=db?db.ref("onepaper/roster").set(ROSTER):Promise.reject();
+ msg("명단 적용 중…");
+ p.then(function(){msg("명단 적용 · 다른 기기에도 반영")}).catch(function(){msg("명단 적용 · 이 기기에만 저장 (실시간 반영 실패)")});
 };
 (function initAuth(){
  var ok=false;
