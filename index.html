@@ -101,11 +101,28 @@ input[type=text],input[type=date],input[type=password]{width:100%;height:36px;pa
  </form>
 </div>
 
+<div id="helpOverlay" class="auth-overlay noprint" style="display:none;z-index:998">
+ <div class="auth-card" role="dialog" aria-modal="true" aria-label="사용법" style="text-align:left;max-height:85vh;overflow:auto">
+  <h2 style="text-align:center">사용법</h2>
+  <ol style="padding-left:20px;line-height:1.6;font-size:14px">
+   <li><b>제목</b>과 날짜를 넣고, 참석·제출·직접 중 하나를 고릅니다.</li>
+   <li><b>대상</b>(학생·담임교사·스텝)을 선택합니다.</li>
+   <li>이름을 누를 때마다 <b>✓ → ?(미정) → 빈칸</b>으로 바뀝니다.</li>
+   <li><b>전체</b>는 반 전원 체크·해제, <b>반 이름</b>은 반 전체 미확인입니다.</li>
+   <li>작업 중엔 <b>임시저장</b>, 끝나면 <b>최종저장</b>(잠김)을 누릅니다.</li>
+   <li><b>요약 복사</b>로 카톡에 붙여넣고, 지난 기록은 <b>저장 목록</b>에서 엽니다.</li>
+   <li>명단이 바뀌면 <b>명단 편집</b>에서 고칩니다.</li>
+  </ol>
+  <button type="button" class="btn p auth-btn" id="b_helpx">확인</button>
+ </div>
+</div>
+
 <div class="wrap" id="appWrap" style="display:none">
  <div class="card noprint">
   <div class="top-head">
    <input type="text" id="title" placeholder="제목 입력 (예: 성찬절 참석 여부)">
    <button type="button" class="btn-new-top" id="b_new">새로 시작</button>
+   <button type="button" class="btn-new-top" id="b_help">사용법</button>
   </div>
   <div class="row">
    <span class="lbl">날짜</span><input type="date" id="date">
@@ -318,6 +335,8 @@ function showApp(){
  render();
  watchCloudRecords();
  resetIdleTimer();
+ var seen=false;try{seen=localStorage.getItem("onepaper_help_seen")==="1"}catch(e){}
+ if(!seen)$("helpOverlay").style.display="flex";
 }
 function lockApp(reason){
  if(idleTimer){clearTimeout(idleTimer);idleTimer=null;}
@@ -329,6 +348,7 @@ function lockApp(reason){
  $("recbox").style.display="none";
  $("recbox").innerHTML="";
  $("rosbox").style.display="none";
+ $("helpOverlay").style.display="none";
  $("sumbox").style.display="none";
  $("sumtx").innerHTML="";
  $("smsg").textContent="";
@@ -524,6 +544,12 @@ $("b_rsave").onclick=function(){
  msg("명단 적용 중…");
  p.then(function(){msg("명단 적용 · 다른 기기에도 반영")}).catch(function(){msg("명단 적용 · 이 기기에만 저장 (실시간 반영 실패)")});
 };
+var HK="onepaper_help_seen";
+function help(on){$("helpOverlay").style.display=on?"flex":"none"}
+function closeHelp(){help(false);try{localStorage.setItem(HK,"1")}catch(e){}}
+$("b_help").onclick=function(){help(true)};
+$("b_helpx").onclick=closeHelp;
+$("helpOverlay").onclick=function(e){if(e.target===this)closeHelp()};
 (function initAuth(){
  var ok=false;
  try{ok=sessionStorage.getItem(AUTH_KEY)==="1";}catch(e){}
